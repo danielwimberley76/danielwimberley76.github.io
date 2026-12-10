@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}/* Hero photo */
+.hero-img { margin: 0 0 2.5rem; }
+.hero-img img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 3px; }
+
+/* Top link home */
+.topnav { padding-top: 1.5rem; font-family: var(--f-mono); font-size: 0.8rem; letter-spacing: 0.06em; }
+.topnav a { color: var(--muted); text-decoration: none; }
+.topnav a:hover { color: var(--link); text-decoration: underline; }
+.topnav + header.hero { padding-top: 2rem; }
+
+/* Hero photo */
+.hero-img { margin: 0 0 2.5rem; }
+.hero-img img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 3px; }
+
+</style>
+<title>Many Agents, One Checkout</title>
+<meta name="description" content="How four or five AI coding sessions share one codebase: a board no session maintains by hand, a folder per task, commits judged by who wrote each line, and a flag that shows which session is waiting on me.">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Every agent was right. The board was still wrong.">
+<meta property="og:description" content="Four or five AI coding sessions shared one task list, and every one of their writes succeeded. The list was still wrong. How I rebuilt the way parallel agents claim work, keep out of each other's way, and tell me when they need me.">
+<meta property="og:url" content="https://danielwimberley76.github.io/one-checkout/">
+<meta property="og:image" content="https://danielwimberley76.github.io/one-checkout/og.jpg">
+<meta property="og:image:width" content="1424">
+<meta property="og:image:height" content="752">
+<meta property="og:image:alt" content="Four cartoon robots confidently update an office task board at night while the orange one knocks other robots' sticky notes off it, and a fallen note reading DEPLOY: PENDING lies unnoticed on the floor.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&family=Overpass+Mono:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<style>
+/* Same system as the other case studies: numbered list for the walk-through, lesson rows for the takeaways. */
+:root {
+  --ground: #eceeec;
+  --paper: #f8f9f7;
+  --ink: #16191a;
+  --muted: #586064;
+  --rule: #c6cbc9;
+  --stripe: #e4a400;
+  --link: #8a5300;
+  --f-display: "Overpass", "Helvetica Neue", Arial, sans-serif;
+  --f-body: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --f-mono: "Overpass Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground: #151718; --paper: #1d2021; --ink: #e8eae7; --muted: #a2a9ac;
+    --rule: #343a3c; --stripe: #f0b400; --link: #f0b400;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --ground: #151718; --paper: #1d2021; --ink: #e8eae7; --muted: #a2a9ac;
+  --rule: #343a3c; --stripe: #f0b400; --link: #f0b400;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--f-body);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+a { color: var(--link); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--stripe); outline-offset: 2px; }
+code { font-family: var(--f-mono); font-size: 0.86em; background: var(--paper); border: 1px solid var(--rule); border-radius: 2px; padding: 0 0.25em; overflow-wrap: anywhere; }
+
+.wrap {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+header.hero { padding-block: 3.5rem 2rem; }
+.eyebrow {
+  font-family: var(--f-mono);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 1rem;
+}
+h1 {
+  font-family: var(--f-display);
+  font-weight: 900;
+  font-size: clamp(2.3rem, 7vw, 3.8rem);
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+  margin: 0;
+  text-wrap: balance;
+}
+.lane {
+  height: 6px;
+  margin-block: 1.75rem;
+  background: repeating-linear-gradient(90deg, var(--stripe) 0 44px, transparent 44px 72px);
+}
+.lede { font-size: 1.2rem; margin: 0; max-width: 40rem; }
+.byline { font-family: var(--f-display); font-size: 0.95rem; color: var(--muted); margin-top: 1.25rem; }
+
+section { margin-block: 0 3.25rem; }
+h2 {
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: 1.6rem;
+  line-height: 1.15;
+  margin: 0 0 0.75rem;
+  text-wrap: balance;
+}
+h3 {
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: 1.15rem;
+  line-height: 1.25;
+  margin: 0;
+  text-wrap: balance;
+}
+p { margin: 0 0 1rem; }
+
+/* Gauges */
+.gauges {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--rule);
+  margin-block: 0 3rem;
+}
+.gauge { padding: 1rem 0.75rem 1rem 0; }
+.gauge + .gauge { padding-left: 0.75rem; border-left: 1px solid var(--rule); }
+.gauge b {
+  display: block;
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: clamp(1.5rem, 4vw, 2.1rem);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.gauge span { font-family: var(--f-display); font-size: 0.85rem; color: var(--muted); line-height: 1.3; display: block; margin-top: 0.25rem; }
+
+/* Thesis */
+.thesis {
+  font-family: var(--f-display);
+  font-weight: 900;
+  font-size: clamp(1.6rem, 4.5vw, 2.3rem);
+  line-height: 1.1;
+  margin: 0 0 1rem;
+  text-wrap: balance;
+}
+.thesis em { font-style: normal; background: linear-gradient(transparent 62%, var(--stripe) 62%); }
+
+/* Timeline */
+.timeline { list-style: none; margin: 1.25rem 0 0; padding: 0; counter-reset: step; border-left: 2px solid var(--ink); }
+.step { position: relative; padding: 0 0 1.75rem 1.4rem; counter-increment: step; }
+.step:last-child { padding-bottom: 0.25rem; }
+.step::before {
+  content: "";
+  position: absolute;
+  left: -7px;
+  top: 0.45rem;
+  width: 12px;
+  height: 12px;
+  background: var(--stripe);
+  border: 2px solid var(--ink);
+}
+.step .when {
+  font-family: var(--f-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  display: block;
+}
+.step .when::before { content: counter(step, decimal-leading-zero) " · "; color: var(--ink); font-weight: 600; }
+.step h3 { margin: 0.15rem 0 0.5rem; }
+.step p { margin: 0 0 0.6rem; }
+.step p:last-child { margin-bottom: 0; }
+.step .silence { font-family: var(--f-display); font-size: 0.95rem; }
+.step .silence b { font-family: var(--f-mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; color: var(--muted); margin-right: 0.35rem; }
+
+/* Log excerpt */
+.log {
+  font-family: var(--f-mono);
+  font-size: 0.85rem;
+  line-height: 1.55;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--stripe);
+  border-radius: 3px;
+  padding: 0.9rem 1rem;
+  margin: 1rem 0;
+  overflow-x: auto;
+}
+.log div { white-space: nowrap; }
+.log time { color: var(--muted); margin-right: 0.75rem; }
+
+.proof { font-family: var(--f-mono); font-size: 0.85rem; border-left: 4px solid var(--stripe); padding-left: 0.75rem; }
+
+/* Lessons */
+.lessons { display: grid; gap: 1.25rem; margin-top: 1rem; }
+.timeline + p, .lessons + p { margin-top: 1.75rem; }
+.lesson { border-top: 1px solid var(--rule); padding-top: 0.9rem; }
+.lesson h3 { font-size: 1.05rem; margin-bottom: 0.3rem; }
+.lesson p { margin: 0; }
+
+footer { border-top: 2px solid var(--ink); padding-block: 1.25rem 3rem; font-family: var(--f-display); font-size: 0.9rem; color: var(--muted); }
+footer p { margin: 0 0 0.5rem; }
+
+@media (max-width: 560px) {
+  header.hero { padding-block: 2.25rem 1.5rem; }
+  .gauges { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gauge:nth-child(3) { padding-left: 0; border-left: 0; }
+  .gauge:nth-child(n+3) { border-top: 1px solid var(--rule); }
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <nav class="topnav" aria-label="Site"><a href="../">← All case studies</a></nav>
+  <header class="hero">
+    <p class="eyebrow">Case study · AI coding agents · Coordination</p>
+    <h1>Every agent was right. The board was still wrong.</h1>
+    <div class="lane" aria-hidden="true"></div>
+    <p class="lede">Most days, four or five Claude Code sessions work on my codebase at once. They share one list of work, one git history and, at first, one folder. None of them can see what the others are doing, and every one of them is confident. This is how they learned to claim work, stay out of each other's way, and tell me when they need me, without me holding the whole picture in my head.</p>
+    <p class="byline">Daniel Wimberley · Principal Software Architect</p>
+  </header>
+
+  <figure class="hero-img">
+    <img src="og.jpg" width="1424" height="752" alt="Four cartoon robots confidently update an office task board at night while the orange one knocks other robots' sticky notes off it, and a fallen note reading DEPLOY: PENDING lies unnoticed on the floor.">
+  </figure>
+
+
+  <div class="gauges" role="list">
+    <div class="gauge" role="listitem"><b>~680</b><span>lines in the one shared task file it replaced</span></div>
+    <div class="gauge" role="listitem"><b>0</b><span>views of the board kept by hand; every one is computed</span></div>
+    <div class="gauge" role="listitem"><b>2</b><span>sessions allowed in the main folder; the rest get their own</span></div>
+    <div class="gauge" role="listitem"><b>500+</b><span>task branches merged back from their own folders</span></div>
+  </div>
+
+  <section>
+    <h2>Nothing failed, and the list was wrong</h2>
+    <p>The work list started as one file: about 680 lines of tasks, plus a few summaries at the top: what to resume next, what's waiting to deploy and what's blocked. Every session read it at the start and updated it at the end.</p>
+    <p>Two sessions editing one file sounds like the danger, and it was the obvious one. The real problem was quieter. A session would finish its work, rewrite the "what's next" summary from the two tasks it had just touched, and leave out the lines the other three sessions had put there. The write succeeded. The file stayed perfectly tidy. It was simply wrong, and nothing about it looked wrong.</p>
+    <p>The proof was sitting in the file when I finally went looking: the "waiting to deploy" section was empty, while a task further down still said its deploy was pending. That's a cold feeling, because you've been trusting that list. You start wondering what else it has quietly stopped telling you.</p>
+  </section>
+
+  <section>
+    <p class="thesis">A hand-kept summary of other people's work <em>decays by default</em>.</p>
+    <p>Locking the file wouldn't have helped, and neither would a merge tool or a rule to re-read before editing. Nothing was conflicting. Each session wrote a correct summary of what it knew, and none of them knew everything.</p>
+  </section>
+
+  <section>
+    <h2>One file per task, and every view is computed</h2>
+    <p>The list became a folder with one small file for each piece of work: a few fields at the top (status, priority, whether a deploy is pending) and two lines of prose, where it stands and what happens next. A session writes only the files for the work it touched. Changing a task's status is a one-line edit inside a file that session already owns, never a move between shared sections.</p>
+    <p>Every summary is built by a script from those fields: the board, the resume queue, the deploy list. The script never writes to a task file, so running it is always safe, even with four other sessions working. That's what makes the rule "render the board before you read it, every time" cost nothing. A board that might be stale is worse than no board, because it looks authoritative.</p>
+    <p>Two sessions can still edit the same task file. I left that alone on purpose. If two sessions are both writing to one task, they really are both working on that task, and that's worth seeing rather than merging away.</p>
+    <p>Even the task numbers needed care. The obvious way to get the next number is to look at the highest one and add one. But a finished task's file gets deleted, so the next session would hand its number out again, and every old reference to it would silently point at something new. Numbers come from a counter instead, and each workstation hands out only its own share of them, after two machines issued the same number twice.</p>
+  </section>
+
+  <section>
+    <h2>The board is a recommendation, not a go-ahead</h2>
+    <p>Once the board could answer "what's next" with one clear item, something changed that nobody had asked for. I told a session to look at the board and see what was next. It picked the top item and started work, without saying what it had picked or what else was up there.</p>
+    <p>The work was fine. What I'd lost was the moment to say "not that one" or "not like that", before any file was touched. And no rule had ever told the agents to ask first. They'd asked because the old list was vague enough that choosing felt presumptuous. When I sharpened the docs, I removed the vagueness, and the caution that had been living in it went too.</p>
+    <p>So the rule is now written down: the board's ordering exists to build a recommendation for me, never to authorize the work. A session presents three to five candidates with its pick first, or for a task I name, its plan, and then it waits. Reading and investigating are fine. Writing waits for my go.</p>
+    <p>A session claims a task only after that go, with a timestamp on the task that the board shows to every other session. The claim expires after six hours, so a session that crashed can't hold a task forever. There's one exception to asking first: a small lane of chores, where no task has a real decision left in it, can be picked up without asking. What gets into that lane is the only guard it has, so the test is "no wrong call about how to do it", never "small".</p>
+  </section>
+
+  <section>
+    <h2>One folder, one address, per task</h2>
+    <p>Sharing one folder breaks in ways no git rule can stop. One session saves half of an edit, and for a minute the app or the test suite is broken for everyone. The other sessions see a failure in a file they never touched, and spend time diagnosing a defect that doesn't exist. Two sessions edit the same file, and their changes interleave with no warning at all.</p>
+    <p>Now any task that changes app code gets its own git worktree: a separate folder on its own branch, with its own local web address, so a browser test hits that task's code and nothing else. At most two sessions work in the main folder; everyone else gets their own. Two edits to one file now surface as a merge conflict, which is where they should be argued out.</p>
+    <p>The merge back is mine to call, and the board reminds me. It lists every branch that hasn't been merged, and every finished worktree session ends by telling me it's ready to merge. A process that depends on me remembering is the failure I was trying to get rid of.</p>
+    <p>The merge has its own trap. It ran a full check before merging, which takes a minute or two, and then worked out what needed deploying from the last commit on main. If another session committed during that wait, the merge described the wrong commit. Twice in one day, a merge said "no production deploy needed" for work that needed one. It now takes its list from the merge's own commit, never from whatever happens to be on top when it finishes.</p>
+  </section>
+
+  <section>
+    <h2>Git can't tell who wrote a line</h2>
+    <p>Git commits files, not authors. Two sessions edited the same stylesheet in the main folder. One committed the whole file, and the other's finished but uncommitted rule went in under the first one's message and task number. It was harmless that time. The same thing could ship someone's half-written edit under the wrong task, which is exactly the kind of sweep my other commit rules already refuse.</p>
+    <p>A hook already records which session wrote which file. Now it also keeps a few of the lines each edit added. Before a commit, a guard checks whether the content about to be recorded holds a line another session added that isn't committed yet, and if so, refuses.</p>
+    <p>It compares content, not timestamps. "Another session touched this file since your last commit" sounds like the same test, but it misses the realistic case: one session committed its own lines and left the other's behind. A line that's already committed, or has since been removed, can't trigger it, so old records never cause a false alarm.</p>
+  </section>
+
+  <section>
+    <h2>Which one is waiting on me?</h2>
+    <p>With five sessions in five windows, the expensive moment is the one where a session has stopped to ask me something and I haven't noticed. So the board flags a task whose session is waiting on me. Small hooks leave a marker when a session stops, and remove it the moment I reply.</p>
+    <p>The first version flagged too much. Sessions end with a status line that names whose step is next, and I'd made "yours" count as waiting. A session would finish with "next: run the server updates tomorrow, you", and the board raised an alarm although nothing was blocked. Real questions got lost among statuses.</p>
+    <p>Now only a question counts: a session's last line ending in a question mark, or one of the agent's own question dialogs, which pause a session mid-turn without it ever stopping. That changed how the agents write, too. The closing question has to make sense on its own, naming the task and the action, because the board shows that line without the message above it.</p>
+  </section>
+
+  <section>
+    <h2>What I'd tell anyone doing this</h2>
+    <div class="lessons">
+      <div class="lesson">
+        <h3>Never let an agent maintain a summary of other agents' work</h3>
+        <p>Give each piece of work its own file, and compute every summary from them. A computed view can't drift from what it summarizes.</p>
+      </div>
+      <div class="lesson">
+        <h3>Ordering is for recommending, not authorizing</h3>
+        <p>The clearer your queue gets, the more confidently an agent will act on it. Say in writing that only you start work.</p>
+      </div>
+      <div class="lesson">
+        <h3>Give each task its own folder and address</h3>
+        <p>Rules about what to commit can't stop a half-saved file from breaking everyone else. Separate folders can.</p>
+      </div>
+      <div class="lesson">
+        <h3>Decide authorship by content, not by time</h3>
+        <p>Record what each session wrote, and check the lines about to be committed against it.</p>
+      </div>
+      <div class="lesson">
+        <h3>Make "I need you" mean exactly that</h3>
+        <p>A flag that fires on every status line gets ignored. Fire it only on a real question, and make the question readable on its own.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="more">
+    <h2>More from the same codebase</h2>
+    <p>The hooks that refuse a bad commit or an early deploy are their own case study (<a href="../agents-in-production/">five AI agents, one live codebase</a>), and so is how the agents' instructions stay small enough to be read (<a href="../agent-memory/">the more I told my agents, the less they heard</a>). Why I run several agents on one codebase in the first place is an essay of its own (<a href="../why-parallel/">one deploy shipped, so did half of another feature</a>). The task board is in <a href="https://github.com/danielwimberley76/claude-agent-ops">claude-agent-ops</a>.</p>
+  </section>
+
+  <footer>
+    <p>Figures are from the project's git history and its task board. Company, customer and staff names are withheld.</p>
+    <p><a href="../">← All case studies</a></p>
+  </footer>
+</div>
+</body>
+</html>

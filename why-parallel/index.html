@@ -296,7 +296,7 @@ footer p { margin: 0 0 0.5rem; }
     <h2>What makes it workable now</h2>
     <p>What fixed it was making the collisions impossible, or at least loud.</p>
     <p>A commit that takes every changed file is refused outright. A commit that includes lines another session wrote and hasn't committed yet is refused too, because a hook records what each session adds. Any task that changes app code gets its own folder on its own branch, so a feature in progress and an urgent fix never share a working copy, and if they touch the same lines it shows up as a merge conflict instead of lost work. And the deploy tool refuses to ship a file that also carries another task's unfinished change. It says what else would ship and stops, so a fix can't take half a feature to production with it.</p>
-    <p>The hooks that refuse a bad commit or an early deploy are <a href="../agents-in-production/">their own case study</a>.</p>
+    <p>How the sessions share a task list and a git history without stepping on each other is <a href="../one-checkout/">its own case study</a>, and the hooks that refuse a bad commit or an early deploy are <a href="../agents-in-production/">another</a>.</p>
   </section>
 
   <section>
@@ -327,7 +327,7 @@ footer p { margin: 0 0 0.5rem; }
 
   <section id="more">
     <h2>More from the same codebase</h2>
-    <p>The hooks that refuse a bad commit or an early deploy: <a href="../agents-in-production/">five AI agents, one live codebase</a>. The tooling is in <a href="https://github.com/danielwimberley76/claude-agent-ops">claude-agent-ops</a>.</p>
+    <p>How the sessions share one task board, one git history and one folder: <a href="../one-checkout/">every agent was right, the board was still wrong</a>. The hooks that refuse a bad commit or an early deploy: <a href="../agents-in-production/">five AI agents, one live codebase</a>. The tooling is in <a href="https://github.com/danielwimberley76/claude-agent-ops">claude-agent-ops</a>.</p>
   </section>
 
   <footer>
